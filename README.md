@@ -8,6 +8,7 @@ API interna para uma pequena empresa de produtos personalizados. A empresa conti
 - Luciano Braga
 - Thyago Câmara
 - Luiz Gabriel
+- Wagner
 
 ## Escopo desta versão
 
