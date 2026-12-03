@@ -17,9 +17,10 @@ public class Pagamento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal valor;
 
+    @Column(nullable = false)
     private LocalDateTime dataPagamento;
 
     @Enumerated(EnumType.STRING)
@@ -28,48 +29,34 @@ public class Pagamento {
 
     private String observacao;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "encomenda_id", nullable = false)
     private Encomenda encomenda;
 
     protected Pagamento() {
     }
 
-    public Pagamento(BigDecimal valor,
+    public Pagamento(Encomenda encomenda, BigDecimal valor,
                      FormaPagamento formaPagamento,
                      String observacao) {
-
-        if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
-                    "O pagamento deve ser maior que zero."
-            );
+        if (encomenda == null) {
+            throw new IllegalArgumentException("A encomenda é obrigatória.");
         }
-
+        if (valor == null || valor.signum() <= 0
+                || (long) valor.precision() - valor.scale() > 17
+                || valor.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("O pagamento deve ser positivo e ter até 17 dígitos inteiros e 2 decimais.");
+        }
         if (formaPagamento == null) {
-            throw new IllegalArgumentException(
-                    "A forma de pagamento é obrigatória."
-            );
+            throw new IllegalArgumentException("A forma de pagamento é obrigatória.");
         }
-
-        this.valor = valor;
+        if (observacao != null && observacao.length() > 255) {
+            throw new IllegalArgumentException("A observação deve ter até 255 caracteres.");
+        }
+        this.encomenda = encomenda;
+        this.valor = valor.setScale(2);
         this.formaPagamento = formaPagamento;
         this.observacao = observacao;
         this.dataPagamento = LocalDateTime.now();
-    }
-
-    public void definirEncomenda(Encomenda encomenda) {
-        if (encomenda == null) {
-            throw new IllegalArgumentException(
-                    "A encomenda é obrigatória."
-            );
-        }
-
-        if (this.encomenda != null && this.encomenda != encomenda) {
-            throw new IllegalStateException(
-                    "O pagamento já pertence a outra encomenda."
-            );
-        }
-
-        this.encomenda = encomenda;
     }
 }

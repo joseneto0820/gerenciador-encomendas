@@ -3,6 +3,7 @@ package br.com.gerenciador.gerenciadorencomendas.internal.encomenda.controller;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.dto.EncomendaRequestDto;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.dto.EncomendaResponseDto;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.service.EncomendaService;
+import jakarta.validation.Valid;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -15,15 +16,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/encomendas")
 public class EncomendaController {
 
-    private EncomendaService encomendaService;
-
-    public EncomendaController(EncomendaService encomendaService) {
-        this.encomendaService = encomendaService;
-    }
+    private final EncomendaService encomendaService;
 
     @PostMapping
     public ResponseEntity<EncomendaResponseDto> cadastrar(
-            @RequestBody EncomendaRequestDto dados
+            @Valid @RequestBody EncomendaRequestDto dados
     ) {
 
         EncomendaResponseDto resposta =

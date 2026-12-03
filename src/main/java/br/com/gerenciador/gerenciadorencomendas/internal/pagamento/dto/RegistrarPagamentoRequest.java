@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 public record RegistrarPagamentoRequest(
         BigDecimal valor,
         FormaPagamento formaPagamento,
-        String observacao
+        String observacao,
+        String responsavel
 ) {
 }

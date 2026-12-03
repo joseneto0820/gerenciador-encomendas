@@ -35,13 +35,14 @@ public class PagamentoService {
         Pagamento pagamento;
 
         try {
-            pagamento = new Pagamento(
+            // Requisições antigas não informavam o responsável.
+            String responsavel = request.responsavel() == null ? "Não informado (API)" : request.responsavel();
+            pagamento = encomenda.registrarPagamento(
                     request.valor(),
                     request.formaPagamento(),
-                    request.observacao()
+                    request.observacao(),
+                    responsavel
             );
-
-            encomenda.registrarPagamento(pagamento);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

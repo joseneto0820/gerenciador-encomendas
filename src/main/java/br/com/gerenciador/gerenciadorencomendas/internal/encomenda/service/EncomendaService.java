@@ -5,11 +5,13 @@ import br.com.gerenciador.gerenciadorencomendas.internal.cliente.repository.Clie
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.dto.EncomendaRequestDto;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.dto.EncomendaResponseDto;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.entity.Encomenda;
+import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.entity.ItemEncomenda;
 import br.com.gerenciador.gerenciadorencomendas.internal.encomenda.repository.EncomendaRepository;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,17 +20,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EncomendaService {
 
-    private EncomendaRepository encomendaRepository;
-    private ClienteRepository clienteRepository;
+    private final EncomendaRepository encomendaRepository;
+    private final ClienteRepository clienteRepository;
 
-    public EncomendaService(
-            EncomendaRepository encomendaRepository,
-            ClienteRepository clienteRepository
-    ) {
-        this.encomendaRepository = encomendaRepository;
-        this.clienteRepository = clienteRepository;
-    }
-
+    @Transactional
     public EncomendaResponseDto cadastrar(EncomendaRequestDto dados) {
 
         Cliente cliente = clienteRepository.findById(dados.clienteId())
@@ -37,26 +32,24 @@ public class EncomendaService {
                         "Cliente não encontrado."
                 ));
 
-        Encomenda encomenda = new Encomenda(
-                cliente,
-                dados.prazoEntrega(),
-                dados.observacoes()
-        );
-
-        Encomenda salva = encomendaRepository.save(encomenda);
-
-        return new EncomendaResponseDto(
-                salva.getId(),
-                salva.getDataCriacao(),
-                salva.getPrazoEntrega(),
-                salva.getValorTotal(),
-                salva.getStatus(),
-                salva.getObservacoes(),
-                salva.getCliente().getId()
-        );
+        Encomenda encomenda;
+        try {
+            encomenda = new Encomenda(cliente, dados.prazoEntrega(), dados.observacoes());
+            if (dados.itens() != null) {
+                for (var item : dados.itens()) {
+                    encomenda.adicionarItem(new ItemEncomenda(item.nomeProduto(),
+                            item.descricaoPersonalizacao(), item.quantidade(), item.valorUnitario()),
+                            dados.responsavel());
+                }
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
+        return converterParaDTO(encomendaRepository.save(encomenda));
     }
 
     // Consultar todas as encomendas
+    @Transactional(readOnly = true)
     public List<EncomendaResponseDto> listarTodas() {
 
         return encomendaRepository.findAll()
@@ -67,6 +60,7 @@ public class EncomendaService {
 
 
     // Consultar encomenda pelo ID
+    @Transactional(readOnly = true)
     public EncomendaResponseDto buscarPorId(Long id) {
 
         Encomenda encomenda = encomendaRepository.findById(id)
@@ -80,6 +74,7 @@ public class EncomendaService {
 
 
     // Consultar encomendas de um cliente
+    @Transactional(readOnly = true)
     public List<EncomendaResponseDto> buscarPorCliente(Long clienteId) {
 
         if (!clienteRepository.existsById(clienteId)) {

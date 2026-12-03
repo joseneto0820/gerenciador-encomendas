@@ -18,24 +18,29 @@ public class AlteracaoEncomenda {
     @Column(nullable = false, length = 1000)
     private String descricao;
 
+    @Column(nullable = false)
     private LocalDateTime dataAlteracao;
 
+    @Column(nullable = false)
     private String responsavel;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "encomenda_id", nullable = false)
     private Encomenda encomenda;
 
     protected AlteracaoEncomenda() {
     }
 
-    public AlteracaoEncomenda(String descricao, String responsavel) {
-        this.descricao = descricao;
-        this.responsavel = responsavel;
-        this.dataAlteracao = LocalDateTime.now();
-    }
-
-    void definirEncomenda(Encomenda encomenda) {
+    AlteracaoEncomenda(Encomenda encomenda, String descricao, String responsavel) {
+        if (descricao == null || descricao.isBlank() || descricao.length() > 1000) {
+            throw new IllegalArgumentException("A descrição é obrigatória e deve ter até 1000 caracteres.");
+        }
+        if (responsavel == null || responsavel.isBlank() || responsavel.strip().length() > 255) {
+            throw new IllegalArgumentException("O responsável é obrigatório e deve ter até 255 caracteres.");
+        }
         this.encomenda = encomenda;
+        this.descricao = descricao;
+        this.responsavel = responsavel.strip();
+        this.dataAlteracao = LocalDateTime.now();
     }
 }
